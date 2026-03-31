@@ -19,7 +19,8 @@ const loginAdmin = async (
         res.cookie('admin_token', token, {
             maxAge: 86400000,
             httpOnly: true, // secure from client scripting 
-            secure: true // secure with hhtps
+            secure: true, // secure with https
+            sameSite: 'none'
         });
 
         res.status(200).json({ message: "logged in" });
@@ -59,7 +60,11 @@ const UserRegister = async (req: Request, res: Response) => {
 
 const logout = (req: Request, res: Response) => {
     try {
-        res.clearCookie('admin_token');
+        res.clearCookie('admin_token', {
+            httpOnly: true,
+            secure: true,
+            sameSite: 'none'
+        });
         res.status(200).json({ message: "logout successful" });
     } catch (error: any) {
         res.status(500).json({ message: error.message });

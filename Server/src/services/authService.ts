@@ -27,7 +27,7 @@ const registerService = async (name: any, email: any, password: any) => {
     const existingUser = await userModel.findUserEmail(email);
 
     if (existingUser) {
-        throw new AppError(404, "User Already Exist.Please try with another email");
+        throw new AppError(404, "User Already Exists.Please try with another email");
     }
 
     const hasedPassword = await hashPassword(password);
