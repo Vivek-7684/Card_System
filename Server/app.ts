@@ -3,6 +3,8 @@ import { Request, Response } from "express";
 const express = require('express');
 const cors = require('cors');
 const AuthRoutes = require('./src/routes/AuthRoutes.ts');
+const PermissionRoutes = require('./src/routes/PermissionRoutes');
+const RoleRoutes = require('./src/routes/RoleRoutes');
 const cookieParser = require('cookie-parser');
 const path = require("path");
 
@@ -33,6 +35,10 @@ app.get("/health", (req: Request, res: Response) => {
 app.use(cookieParser());
 
 app.use("/auth", AuthRoutes);
+
+app.use("/permission", PermissionRoutes);
+
+app.use("/role", RoleRoutes);
 
 const PORT = process.env.PORT || 3000;
 

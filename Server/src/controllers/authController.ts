@@ -1,14 +1,14 @@
 const { registerService, loginService } = require('../services/authService');
 
 import type { Request, Response } from "express";
-import type { funlandd_user } from "../types/admin";
+import type { school_user } from "../types/admin";
 
 interface adminUsertype extends Request {
     user: string;
 }
 
 const loginAdmin = async (
-    req: Request<{}, {}, funlandd_user>,
+    req: Request<{}, {}, school_user>,
     res: Response
 ) => {
     try {

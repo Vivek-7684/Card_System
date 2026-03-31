@@ -1,6 +1,6 @@
 const connection = require('../config/db');
 
-const findUserEmail = async (email: string) => {
+const getUserWithRolesandPermissions = async (email: string) => {
     const [rows] =
         await connection.execute(
             `Select 
@@ -101,4 +101,4 @@ const createUserRole = async (user_id: number, role_id: number) => {
 
 // giveUser().then(data => console.log(data));
 
-module.exports = { findUserEmail, findRole };
+module.exports = { getUserWithRolesandPermissions, findRole };

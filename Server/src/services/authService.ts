@@ -5,7 +5,7 @@ const AppError = require('../utils/AppError');
 
 const loginService = async (email: any, password: any) => {
 
-    const user = await userModel.findUserEmail(email);
+    const user = await userModel.getUserWithRolesandPermissions(email);
 
     if (!user || !(await comparePassword(password, user.hash_password))) {
         throw new Error('Wrong Email or Password. Please Provide Valid Email and Password.');
@@ -13,8 +13,7 @@ const loginService = async (email: any, password: any) => {
 
     //generate token
     const token = generateToken({
-        id: user.id,
-        email: user.email,
+        userId: user.id,
         role: user.role,
         permissions: user.permissions
     });
@@ -24,7 +23,7 @@ const loginService = async (email: any, password: any) => {
 
 const registerService = async (name: any, email: any, password: any) => {
 
-    const existingUser = await userModel.findUserEmail(email);
+    const existingUser = await userModel.getUserWithRolesandPermissions(email);
 
     if (existingUser) {
         throw new AppError(404, "User Already Exists.Please try with another email");
