@@ -1,17 +1,21 @@
-const permissionModel = require('../models/permissionModel');
-import type { Request, Response } from "express";
+import { Request, Response } from 'express';
+import { createPermission, listGroupedPermissions } from '../services/PermissionService';
 
-const createPermission = async (req: Request, res: Response) => {
-
+export const create = async (req: Request, res: Response): Promise<void> => {
     try {
-        const { name } = req.body;
-        await permissionModel.createPermission(name);
-        res.status(201).json({ message: "Permission is created" });
+        const { name, moduleId } = req.body;
+        const permId = await createPermission(name, moduleId);
+        res.status(201).json({ message: 'Permission created', permId });
     } catch (err: any) {
-        res.status(500).json({ message: err.message })
+        res.status(err.statusCode ?? 500).json({ message: err.message });
     }
-
 };
 
-
-module.exports = { createPermission };
+export const listGrouped = async (_req: Request, res: Response): Promise<void> => {
+    try {
+        const data = await listGroupedPermissions();
+        res.status(200).json(data);
+    } catch (err: any) {
+        res.status(500).json({ message: err.message });
+    }
+};

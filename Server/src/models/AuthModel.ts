@@ -1,4 +1,4 @@
-import { connection } from './../config/db';
+import  connection  from './../config/db';
 
 import { RowDataPacket, ResultSetHeader } from 'mysql2';
 

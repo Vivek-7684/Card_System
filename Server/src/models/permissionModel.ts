@@ -1,6 +1,6 @@
 const connection = require('../config/db');
 
-const permissionModel = {
+const PermissionModel = {
     // 1. Get Grouped Permissions 
     getGroupedPermissions: async () => {
         const [rows] = await connection.execute(`
@@ -34,4 +34,4 @@ const permissionModel = {
     }
 };
 
-module.exports = permissionModel;
+module.exports = PermissionModel;
