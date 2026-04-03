@@ -3,8 +3,8 @@ require('dotenv').config();
 
 const secretKey = process.env.SECRET_KEY;
 
-const generateToken = (email: string, role: string): string => {
-    return jwt.sign({ Email: email, Role: role }, secretKey, { expiresIn: '1d' });
+const generateToken = (payload: object): string => {
+    return jwt.sign(payload, secretKey, { expiresIn: '1d' });
 }
 
 const verifyToken = (token: string) => {

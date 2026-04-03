@@ -5,12 +5,15 @@ const cors = require('cors');
 const AuthRoutes = require('./src/routes/AuthRoutes.ts');
 const PermissionRoutes = require('./src/routes/PermissionRoutes');
 const RoleRoutes = require('./src/routes/RoleRoutes');
+const AdminRoutes = require('./src/routes/AdminRoutes');
 const cookieParser = require('cookie-parser');
 const path = require("path");
 
 // const helmet = require('helmet');
 
 const app = express();
+
+app.use(cookieParser());
 
 app.use(express.json());
 
@@ -21,6 +24,8 @@ app.use(cors({
 }));
 
 // app.use(helmet());
+
+app.use("/admin", AdminRoutes);
 
 app.use(
     "/uploads",

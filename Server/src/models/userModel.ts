@@ -1,104 +1,64 @@
 const connection = require('../config/db');
 
-const getUserWithRolesandPermissions = async (email: string) => {
-    const [rows] =
-        await connection.execute(
-            `Select 
-            S.id, S.username, S.email, S.hash_password,
-            UR.name as Role, RP.name as Permission, R.role_id, P.perm_id 
-            from School_User S
+const getUserWithPermissions = async (email: any) => {
+    // 1. Get User Basic Info + Role
+    const [userRows] = await connection.execute(`
+        SELECT s.id, s.username, s.email, s.hash_password, r.name as role
+        FROM School_User s
+        LEFT JOIN User_Role ur ON s.id = ur.user_id
+        LEFT JOIN UserRole r ON ur.role_id = r.id
+        WHERE s.email = ?
+    `, [email]);
 
-            INNER Join 
-            User_Role R ON R.user_id =  S.id  
+    if ((userRows as any[]).length === 0) return null;
+    const user = (userRows as any[])[0];
 
-            INNER Join 
-            UserRole UR ON UR.id =  R.role_id
+    // 2. Hybrid Permission Query (RBAC + Exceptions Permissions)
+    const [permRows] = await connection.execute(`
+        SELECT DISTINCT p.name AS permission
+        FROM School_User s
+        JOIN User_Role ur ON s.id = ur.user_id
+        JOIN Role_Permission rp ON ur.role_id = rp.role_id
+        JOIN Permissions p ON rp.perm_id = p.id
+        WHERE s.email = ? 
+        AND p.id NOT IN (
+            SELECT perm_id FROM User_Direct_Permission 
+            WHERE user_id = s.id AND is_denied = TRUE
+        )
+        UNION
+        SELECT p.name AS permission
+        FROM School_User s
+        JOIN User_Direct_Permission udp ON s.id = udp.user_id
+        JOIN Permissions p ON udp.perm_id = p.id
+        WHERE s.email = ? AND udp.is_denied = FALSE
+    `, [email, email]);
 
-            INNER Join 
-            Role_Permission P ON R.role_id =  P.role_id
-
-            INNER Join 
-            Permissions RP ON RP.id =  P.perm_id
-
-            Where email = ?;
-            `
-            , [email]);
-
-    const user = {
-        id: rows[0].id,
-        username: rows[0].username,
-        email: rows[0].email,
-        hash_password: rows[0].hash_password,
-        role: rows[0].Role,
-        permissions: rows.map((r: any) => r.Permission)
+    return {
+        ...user,
+        permissions: (permRows as any[]).map((row: any) => row.permission)
     };
+};
 
-
-    return rows.length > 0 ? user : undefined;
-}
-
-const findRole = async (role: string) => {
-    const [rows] =
-        await connection.execute(`
-            select * from UserRole where name = ? `, [role]);
-
-    return rows.length > 0 ? rows : undefined;
-}
+const findRole = async (roleName: string) => {
+    const [rows] = await connection.execute(
+        'SELECT id FROM UserRole WHERE name = ?', [roleName]
+    );
+    return rows;
+};
 
 const createUser = async (name: string, email: string, password: string) => {
-
-    // insert user
-    const [rows] =
-        await connection.execute(
-            `insert into School_User (username,hash_password,email) values (?,?,?)`,
-            [name, password, email]);
-
-    // get user
-    const [users] = await connection.execute(
-        `SELECT id, username, email FROM School_User WHERE email = ?`,
-        [email]
+    const [result]: any = await connection.execute(
+        'INSERT INTO School_User (username, email, hash_password) VALUES (?, ?, ?)',
+        [name, email, password]
     );
+    return { id: result.insertId, name, email };
+};
 
-    return rows.length > 0 ? users[0] : undefined;
+const createUserRole = async (userId: number, roleId: number) => {
+    await connection.execute(
+        'INSERT INTO User_Role (user_id, role_id) VALUES (?, ?)',
+        [userId, roleId]
+    );
+};
 
-}
-
-const createUserRole = async (user_id: number, role_id: number) => {
-    const [rows] =
-
-        await connection.execute(
-            `insert into User_Role (user_id, role_id) values (?,?)`,
-            [user_id, role_id]
-        );
-
-    return rows.length > 0 ? rows : undefined;
-
-}
-
-// async function giveUser() {
-//     const [rows] =
-//         await connection.execute(
-//             `Select 
-//             S.id, S.username, S.email, S.hash_password,
-//             UR.name as Role, RP.name as Permission, R.role_id, P.perm_id 
-//             from School_User S
-
-//             INNER Join 
-//             User_Role R ON R.user_id =  S.id  
-
-//             INNER Join 
-//             UserRole UR ON UR.id =  R.role_id
-
-//             INNER Join 
-//             Role_Permission P ON R.role_id =  P.role_id
-
-//             INNER Join 
-//             Permissions RP ON RP.id =  P.perm_id
-
-//             Where email = ?`, ['vivek@gmail.com']);
-//     return rows;
-// }
-
-// giveUser().then(data => console.log(data));
-
-module.exports = { getUserWithRolesandPermissions, findRole };
+module.exports = { getUserWithPermissions, findRole, createUser, createUserRole };

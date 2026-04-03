@@ -4,26 +4,26 @@ const { generateToken } = require('../utils/jwt.util');
 const AppError = require('../utils/AppError');
 
 const loginService = async (email: any, password: any) => {
-
-    const user = await userModel.getUserWithRolesandPermissions(email);
+    const user = await userModel.getUserWithPermissions(email);
 
     if (!user || !(await comparePassword(password, user.hash_password))) {
-        throw new Error('Wrong Email or Password. Please Provide Valid Email and Password.');
+        throw new Error('Invalid Email or Password.');
     }
 
-    //generate token
+    // Embed the calculated permissions into the JWT
     const token = generateToken({
         userId: user.id,
-        role: user.role,
-        permissions: user.permissions
+        username: user.username,
+        role: user.role,   
+        permissions: user.permissions // Array e.g. ['user_view', 'user_delete']
     });
 
     return token;
-}
+};
 
 const registerService = async (name: any, email: any, password: any) => {
 
-    const existingUser = await userModel.getUserWithRolesandPermissions(email);
+    const existingUser = await userModel.getUserWithPermissions(email);
 
     if (existingUser) {
         throw new AppError(404, "User Already Exists.Please try with another email");
