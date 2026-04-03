@@ -1,14 +1,17 @@
-import { z } from "zod";
+import { z } from 'zod';
 
-const stripHtml = (html: string) => html.replace(/<[^>]*>?/gm, '');
+const stripHtml = (v: string) => v.replace(/<[^>]*>?/gm, '');
 
-const authSchema = z.object({
-    email: z.string().trim().nonempty("Email is Required").email({ message: "Please Provide a Valid Email Address" }).transform((val) => stripHtml(val)),
-    password: z.string().nonempty("Email is Required").min(8, "Password must be at least 8 Characters long").transform((val) => stripHtml(val)),
+export const loginSchema = z.object({
+    email:    z.string().trim().min(1, 'Email is required').email('Invalid email address').transform(stripHtml),
+    password: z.string().min(1, 'Password is required').min(8, 'Password must be at least 8 characters').transform(stripHtml),
 });
 
-module.exports = authSchema;
+export const registerSchema = z.object({
+    name:     z.string().trim().min(1, 'Name is required').transform(stripHtml),
+    email:    z.string().trim().min(1, 'Email is required').email('Invalid email address').transform(stripHtml),
+    password: z.string().min(8, 'Password must be at least 8 characters').transform(stripHtml),
+});
 
-type loginInput = z.infer<typeof authSchema>;
-
-export type { loginInput };
+export type LoginInput    = z.infer<typeof loginSchema>;
+export type RegisterInput = z.infer<typeof registerSchema>;

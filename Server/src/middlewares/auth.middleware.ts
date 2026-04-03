@@ -1,24 +1,43 @@
-import { Request, Response, NextFunction } from "express";
-const { verifyToken } = require('../utils/jwt.util');
+import { Response, NextFunction } from 'express';
+import { verifyToken } from '../utils/jwt.util';
+import { AuthRequest } from '../types';
 
-export const CheckPermission = (requiredPermission: string) => {
-    return (req: any, res: Response, next: NextFunction) => {
+export const requireAuth = (req: AuthRequest, res: Response, next: NextFunction): void => {
+    try {
+        const token = req.cookies?.admin_token;
+        if (!token) {
+            res.status(401).json({ message: 'Login required' });
+            return;
+        }
+        req.user = verifyToken(token);
+        next();
+    } catch {
+        res.status(401).json({ message: 'Invalid or expired session' });
+    }
+};
+
+export const requirePermission = (permission: string) =>
+    (req: AuthRequest, res: Response, next: NextFunction): void => {
         try {
-            const token = req.cookies.admin_token;
-            if (!token) return res.status(401).json({ message: "Login Required" });
+            const token = req.cookies?.admin_token;
+            if (!token) {
+                res.status(401).json({ message: 'Login required' });
+                return;
+            }
 
             const decoded = verifyToken(token);
             req.user = decoded;
 
-            // Super Admin bypass everything or check specific permission
-            const hasAccess = decoded.Role === 'SuperAdmin' || decoded.permissions.includes(requiredPermission);
+            const isSuperAdmin = decoded.role === 'SuperAdmin';
+            const hasPermission = decoded.permissions.includes(permission);
 
-            if (!hasAccess) {
-                return res.status(403).json({ message: `Forbidden: No access to ${requiredPermission}` });
+            if (!isSuperAdmin && !hasPermission) {
+                res.status(403).json({ message: `Forbidden: missing permission '${permission}'` });
+                return;
             }
+
             next();
-        } catch (error) {
-            res.status(401).json({ message: "Invalid Session" });
+        } catch {
+            res.status(401).json({ message: 'Invalid or expired session' });
         }
     };
-};

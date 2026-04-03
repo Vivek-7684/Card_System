@@ -1,19 +1,15 @@
-import type { Request, Response, NextFunction } from 'express';
-
+import { Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
 
-const validate = (schema: z.ZodSchema) => (req: Request, res: Response, next: NextFunction) => {
-    try {
-        schema.parse(req.body);// will throw error if validation fail
-        
-        next();
-    } catch (error) {
-        if (error instanceof z.ZodError) {
-            return res.status(400).json({ errors: error.flatten().fieldErrors });
+const validate = (schema: z.ZodSchema) =>
+    (req: Request, res: Response, next: NextFunction): void => {
+        const result = schema.safeParse(req.body);
+        if (!result.success) {
+            res.status(400).json({ errors: result.error.flatten().fieldErrors });
+            return;
         }
-        next(error);
-    }
+        req.body = result.data;
+        next();
+    };
 
-}
-
-module.exports = validate;
+export default validate;

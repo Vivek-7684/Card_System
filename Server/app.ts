@@ -1,52 +1,35 @@
-require('dotenv').config();
-import { Request, Response } from "express";
-const express = require('express');
-const cors = require('cors');
-const AuthRoutes = require('./src/routes/AuthRoutes.ts');
-const PermissionRoutes = require('./src/routes/PermissionRoutes');
-const RoleRoutes = require('./src/routes/RoleRoutes');
-const AdminRoutes = require('./src/routes/AdminRoutes');
-const cookieParser = require('cookie-parser');
-const path = require("path");
+import express, { Request, Response, NextFunction } from 'express';
+import cookieParser from 'cookie-parser';
+import cors from 'cors';
+import dotenv from 'dotenv';
 
-// const helmet = require('helmet');
+import AuthRoutes from './src/routes/AuthRoutes';
+import RoleRoutes from './src/routes/RoleRoutes';
+import PermissionRoutes from './src/routes/PermissionRoutes';
+
+dotenv.config();
 
 const app = express();
 
-app.use(cookieParser());
-
-app.use(express.json());
-
 app.use(cors({
-    origin: process.env.FRONTEND_ORIGIN,
+    origin:      process.env.CLIENT_ORIGIN ?? 'http://localhost:3000',
     credentials: true,
-    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
 }));
 
-// app.use(helmet());
-
-app.use("/admin", AdminRoutes);
-
-app.use(
-    "/uploads",
-    express.static(path.join("uploads"))
-);
-
-
-app.get("/health", (req: Request, res: Response) => {
-    res.status(200).json({ status: "api is working" })
-});
-
+app.use(express.json());
 app.use(cookieParser());
 
-app.use("/auth", AuthRoutes);
+app.use('/api/auth',        AuthRoutes);
+app.use('/api/roles',       RoleRoutes);
+app.use('/api/permissions', PermissionRoutes);
 
-app.use("/permission", PermissionRoutes);
+// Global error handler
+app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
+    const status = err.statusCode ?? 500;
+    res.status(status).json({ message: err.message ?? 'Internal server error' });
+});
 
-app.use("/role", RoleRoutes);
+const PORT = process.env.PORT ?? 4000;
+app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
 
-const PORT = process.env.PORT || 3000;
-
-app.listen(PORT, () => {
-    console.log("Server Started at 3000");
-})
+export default app;

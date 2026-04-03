@@ -1,13 +1,18 @@
-const bcrypt = require('bcrypt');
+import bcrypt from 'bcrypt';
 
-const saltRounds = 10;
+const SALT_ROUNDS = 10;
 
-const hashPassword = async (password: string): Promise<string> => {
-    return bcrypt.hash(password, saltRounds);
-}
+const DUMMY_HASH = '$2b$10$abcdefghijklmnopqrstuvuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuu';
 
-const comparePassword = async (password: string, hash: string): Promise<boolean> => {
-    return bcrypt.compare(password, hash);
-}
+export const hashPassword = (password: string): Promise<string> =>
+    bcrypt.hash(password, SALT_ROUNDS);
 
-module.exports = { hashPassword, comparePassword };
+export const comparePassword = (password: string, hash: string): Promise<boolean> =>
+    bcrypt.compare(password, hash);
+
+/** bcrypt even when user is not found  */
+export const safeCompare = async (password: string, hash: string | null): Promise<boolean> => {
+    const target = hash ?? DUMMY_HASH;
+    const match  = await bcrypt.compare(password, target);
+    return match && hash !== null;
+};

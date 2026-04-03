@@ -1,50 +1,39 @@
-const userModel = require('../models/userModel');
-const { hashPassword, comparePassword } = require('../utils/password.util');
-const { generateToken } = require('../utils/jwt.util');
-const AppError = require('../utils/AppError');
+import * as AuthModel from '../models/AuthModel';
+import { safeCompare, hashPassword } from '../../src/utils/password.util';
+import { generateToken } from '../../src/utils/jwt.util';
+import AppError from '../../src/utils/AppError';
 
-const loginService = async (email: any, password: any) => {
-    const user = await userModel.getUserWithPermissions(email);
+export const loginService = async (email: string, password: string): Promise<string> => {
+    const user = await AuthModel.findUserByEmail(email);
 
-    if (!user || !(await comparePassword(password, user.hash_password))) {
-        throw new Error('Invalid Email or Password.');
-    }
+    // safeCompare always runs bcrypt — prevents timing-based user enumeration
+    const valid = await safeCompare(password, user?.hash_password ?? null);
+    if (!valid) throw new AppError(401, 'Invalid email or password');
 
-    // Embed the calculated permissions into the JWT
-    const token = generateToken({
-        userId: user.id,
-        username: user.username,
-        role: user.role,   
-        permissions: user.permissions // Array e.g. ['user_view', 'user_delete']
+    const permissions = await AuthModel.fetchUserPermissions(user!.id);
+
+    return generateToken({
+        userId:      user!.id,
+        username:    user!.username,
+        role:        user!.role ?? 'User',
+        permissions,
     });
-
-    return token;
 };
 
-const registerService = async (name: any, email: any, password: any) => {
+export const registerService = async (
+    name: string,
+    email: string,
+    password: string,
+): Promise<{ id: number; name: string; email: string }> => {
+    const existing = await AuthModel.findUserByEmail(email);
+    if (existing) throw new AppError(409, 'Email already in use');
 
-    const existingUser = await userModel.getUserWithPermissions(email);
+    const defaultRole = await AuthModel.findRoleByName('User');
+    if (!defaultRole) throw new AppError(500, 'Default role not configured — contact an administrator');
 
-    if (existingUser) {
-        throw new AppError(404, "User Already Exists.Please try with another email");
-    }
+    const hashed = await hashPassword(password);
+    const userId = await AuthModel.createUser(name, email, hashed);
+    await AuthModel.assignUserRole(userId, defaultRole.id);
 
-    const hasedPassword = await hashPassword(password);
-
-    const roleRows: any = await userModel.findRole('User');
-
-    if (!roleRows || roleRows.length === 0) {
-        throw new AppError(500, "Default role not found");
-    }
-
-    const roleId = roleRows[0].id;
-
-    const newUser = await userModel.createUser(name, email, hasedPassword);
-
-    await userModel.createUserRole(newUser.id, roleId);
-
-    return newUser;
-
-}
-
-module.exports = { loginService, registerService };
+    return { id: userId, name, email };
+};

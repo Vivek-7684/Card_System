@@ -1,15 +1,10 @@
-const jwt = require('jsonwebtoken');
-require('dotenv').config();
+import jwt from 'jsonwebtoken';
+import { JwtPayload } from '../types';
 
-const secretKey = process.env.SECRET_KEY;
+const SECRET = process.env.SECRET_KEY as string;
 
-const generateToken = (payload: object): string => {
-    return jwt.sign(payload, secretKey, { expiresIn: '1d' });
-}
+export const generateToken = (payload: JwtPayload): string =>
+    jwt.sign(payload, SECRET, { expiresIn: '1d' });
 
-const verifyToken = (token: string) => {
-    return jwt.verify(token, process.env.SECRET_KEY as string);
-};
-
-module.exports = { generateToken, verifyToken };
-
+export const verifyToken = (token: string): JwtPayload =>
+    jwt.verify(token, SECRET) as JwtPayload;

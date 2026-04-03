@@ -1,76 +1,47 @@
-const { registerService, loginService } = require('../services/authService');
+import { Request, Response } from 'express';
+import { AuthRequest } from '../types';
+import { loginService, registerService } from '../services/AuthService';
 
-import type { Request, Response } from "express";
-import type { school_user } from "../types/admin";
+const COOKIE_OPTIONS = {
+    maxAge:   86_400_000, // 24 h
+    httpOnly: true,
+    secure:   true,
+    sameSite: 'none' as const,
+};
 
-interface adminUsertype extends Request {
-    user: string;
-}
-
-const loginAdmin = async (
-    req: Request<{}, {}, school_user>,
-    res: Response
-) => {
+export const login = async (req: Request, res: Response): Promise<void> => {
     try {
         const { email, password } = req.body;
-
         const token = await loginService(email, password);
 
-        res.cookie('admin_token', token, {
-            maxAge: 86400000,
-            httpOnly: true, // secure from client scripting 
-            secure: true, // secure with https
-            sameSite: 'none'
-        });
-
-        res.status(200).json({ message: "logged in" });
-    } catch (error: any) {
-        res.status(401).json({ message: error.message });
+        res.cookie('admin_token', token, COOKIE_OPTIONS);
+        res.status(200).json({ message: 'Logged in successfully' });
+    } catch (err: any) {
+        const status = err.statusCode ?? 500;
+        res.status(status).json({ message: err.message });
     }
 };
 
-const checkLoggedInStatus = (req: adminUsertype, res: Response) => {
-    res.status(200).json({
-        role: req.user,
-        message: "Admin is Logged in"
-    })
-}
-
-const UserRegister = async (req: Request, res: Response) => {
+export const register = async (req: Request, res: Response): Promise<void> => {
     try {
         const { name, email, password } = req.body;
-
-        if (!name || !email || !password) {
-            return res.status(400).json(
-                { message: "Missing Fields: name, email, and password are required" }
-            );
-        }
-
-        await registerService(name, email, password);
-
-        res.status(201).json({
-            message: "User registered successfully",
-            user: { name, email }
-        });
-
-    } catch (error: any) {
-        res.status(500).json({ message: error.message || "Registration failed" });
+        const user = await registerService(name, email, password);
+        res.status(201).json({ message: 'User registered successfully', user });
+    } catch (err: any) {
+        const status = err.statusCode ?? 500;
+        res.status(status).json({ message: err.message });
     }
 };
 
-const logout = (req: Request, res: Response) => {
-    try {
-        res.clearCookie('admin_token', {
-            httpOnly: true,
-            secure: true,
-            sameSite: 'none'
-        });
-        res.status(200).json({ message: "logout successful" });
-    } catch (error: any) {
-        res.status(500).json({ message: error.message });
-    }
-}
+export const me = (req: AuthRequest, res: Response): void => {
+    res.status(200).json({ user: req.user });
+};
 
-
-
-module.exports = { loginAdmin, logout, checkLoggedInStatus, UserRegister };
+export const logout = (_req: Request, res: Response): void => {
+    res.clearCookie('admin_token', {
+        httpOnly: true,
+        secure:   true,
+        sameSite: 'none',
+    });
+    res.status(200).json({ message: 'Logged out successfully' });
+};

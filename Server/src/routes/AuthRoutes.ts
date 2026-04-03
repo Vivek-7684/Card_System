@@ -1,18 +1,14 @@
-const express = require('express');
-const validate = require('../middlewares/validation.middleware');
-const { loginAdmin, checkLoggedInStatus, logout, UserRegister } = require('../controllers/authController');
-const { CheckPermission } = require('../middlewares/auth.middleware');
-const authSchema = require('../validation/authSchema');
+import { Router } from 'express';
+import  validate  from '../middlewares/validation.middleware';
+import { requireAuth } from '../middlewares/auth.middleware';
+import { loginSchema, registerSchema } from '../validation/authSchema';
+import { login, register, me, logout } from '../../src/controllers/AuthController';
 
-const router = express.Router();
+const router = Router();
 
-router.post("/login", validate(authSchema), loginAdmin);
+router.post('/login', validate(loginSchema), login);
+router.post('/register', validate(registerSchema), register);
+router.get('/me', requireAuth, me);
+router.post('/logout', logout);
 
-router.get("/isLoggedIn", checkLoggedInStatus);
-
-router.post("/register", UserRegister);
-
-router.post("/logout", logout);
-
-
-module.exports = router;
+export default router;
